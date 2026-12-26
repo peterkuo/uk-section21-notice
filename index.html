@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="UK periodic tenancy Notice to Quit date calculator aligned to rent periods, with England landlord compliance checks (Gas Safety, EPC, deposit protection). 100% local, zero upload.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="UK Notice to Quit Generator">
+  <meta property="og:description" content="Calculate valid UK periodic tenancy Notice to Quit dates aligned to rent periods and check landlord compliance prerequisites (Gas Safety, EPC, deposit protection).">
+  <title>UK Notice to Quit Generator — Tenant Notice &amp; Compliance Check (GB)</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <strong dir="ltr">UK Notice to Quit</strong>
+        <span class="meta-line" dir="ltr">
+          <small id="version"></small>
+          <small class="author-tag">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <span class="region-badge" title="United Kingdom (England, Wales &amp; Scotland)">GB</span>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <section class="panel" id="calculatorPanel" aria-labelledby="calcHeading">
+        <div class="panel-head">
+          <h1 id="calcHeading">Notice to Quit Calculator</h1>
+          <p class="subtitle">Periodic tenancy end dates aligned to your rent periods.</p>
+        </div>
+
+        <div class="form-grid">
+          <div class="field field-full">
+            <label for="jurisdiction">Jurisdiction &amp; tenancy rule</label>
+            <select id="jurisdiction">
+              <option value="england-rra">England — Assured Periodic (2 months, Renters' Rights Act)</option>
+              <option value="england-common">England — Common Law / Excluded (1 month or 4 weeks)</option>
+              <option value="wales-rhwa">Wales — Standard Occupation Contract (4 weeks)</option>
+              <option value="scotland-prt">Scotland — Private Residential Tenancy (28 days)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="rentCycle">Rent payment cycle</label>
+            <select id="rentCycle">
+              <option value="monthly">Monthly</option>
+              <option value="weekly">Weekly (7 days)</option>
+              <option value="fortnightly">Fortnightly (14 days)</option>
+              <option value="four-weekly">4-Weekly (28 days)</option>
+            </select>
+          </div>
+
+          <div class="field" id="rentDueDayWrap">
+            <label for="rentDueDay">Rent due day of month</label>
+            <select id="rentDueDay"></select>
+          </div>
+
+          <div class="field" id="rentAnchorWrap" hidden>
+            <label for="rentAnchorDate">A rent due date</label>
+            <input id="rentAnchorDate" type="date">
+          </div>
+
+          <div class="field">
+            <label for="sentDate">Date notice sent</label>
+            <input id="sentDate" type="date">
+          </div>
+
+          <div class="field">
+            <label for="deliveryMethod">Delivery / service method</label>
+            <select id="deliveryMethod">
+              <option value="same-day">Hand / agreed email (same day)</option>
+              <option value="next-day">Email / hand (+1 working day)</option>
+              <option value="first-class">1st class post (+2 working days)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="result-card" id="resultCard" aria-live="polite">
+          <div class="result-label">Earliest valid tenancy end date</div>
+          <div class="result-hero">
+            <output id="endDateOut" dir="ltr">—</output>
+            <div id="endDateMeta" class="result-meta">—</div>
+          </div>
+          <p id="altDateNote" class="alt-note" hidden></p>
+
+          <dl class="breakdown">
+            <div>
+              <dt>Deemed service date</dt>
+              <dd id="serviceDateOut" class="mono">—</dd>
+            </div>
+            <div>
+              <dt>Minimum statutory notice</dt>
+              <dd id="minNoticeOut" class="mono">—</dd>
+            </div>
+            <div>
+              <dt>Actual notice given</dt>
+              <dd id="actualNoticeOut" class="mono">—</dd>
+            </div>
+            <div>
+              <dt>Final rent period</dt>
+              <dd id="periodWindowOut" class="mono">—</dd>
+            </div>
+          </dl>
+
+          <p id="cutoffTip" class="cutoff-tip"></p>
+
+          <div class="actions">
+            <button id="copyNoticeBtn" type="button" class="btn-primary">Copy notice letter</button>
+            <button id="shareBtn" type="button" class="btn-secondary">Copy share link</button>
+            <button id="resetBtn" type="button" class="btn-secondary">Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="compliancePanel" aria-labelledby="compHeading">
+        <div class="panel-head">
+          <div class="panel-head-row">
+            <h2 id="compHeading">Landlord Compliance Check</h2>
+            <span id="complianceBadge" class="status-pill status-ok">All checked</span>
+          </div>
+          <p class="subtitle">Check statutory prerequisites before serving or responding to a possession notice.</p>
+        </div>
+
+        <div class="law-callout" id="lawCallout">
+          <strong>England update (from 1 May 2026):</strong> Section 21 no-fault evictions are abolished under the Renters' Rights Act 2025 (legacy court deadlines passed 31 July 2026). Landlords must use Section 8 grounds, while deposit protection, Gas Safety, and EPC rules remain legally decisive.
+        </div>
+
+        <div class="checklist" id="checklist">
+          <button type="button" class="check-item" id="chkDeposit" role="switch" aria-checked="true">
+            <span class="check-box" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="14" height="14"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="check-body">
+              <strong>Tenancy Deposit Protection</strong>
+              <small>Protected in DPS, MyDeposits or TDS within 30 days &amp; Prescribed Info served (or no deposit).</small>
+            </span>
+          </button>
+
+          <button type="button" class="check-item" id="chkGas" role="switch" aria-checked="true">
+            <span class="check-box" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="14" height="14"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="check-body">
+              <strong>Gas Safety Certificate (CP12)</strong>
+              <small>Valid annual Gas Safe record given before move-in / within 28 days (or no gas supply).</small>
+            </span>
+          </button>
+
+          <button type="button" class="check-item" id="chkEpc" role="switch" aria-checked="true">
+            <span class="check-box" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="14" height="14"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="check-body">
+              <strong>Energy Performance Certificate (EPC)</strong>
+              <small>Valid EPC rated E or above provided free of charge (or registered MEES exemption).</small>
+            </span>
+          </button>
+
+          <button type="button" class="check-item" id="chkEicr" role="switch" aria-checked="true">
+            <span class="check-box" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="14" height="14"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="check-body">
+              <strong>Electrical Safety (EICR) &amp; Alarms</strong>
+              <small>Valid 5-year EICR provided plus working smoke and carbon monoxide alarms.</small>
+            </span>
+          </button>
+
+          <button type="button" class="check-item" id="chkLicence" role="switch" aria-checked="true">
+            <span class="check-box" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="14" height="14"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="check-body">
+              <strong>Property Licence &amp; Written Terms</strong>
+              <small>Required council HMO/Selective licence held &amp; mandatory written tenancy statement given.</small>
+            </span>
+          </button>
+        </div>
+
+        <div class="verdict-box" id="complianceSummary" aria-live="polite"></div>
+
+        <details class="draft-details" id="draftDetails">
+          <summary>Written Notice to Quit Draft</summary>
+          <pre id="draftLetter" class="draft-letter"></pre>
+          <button id="copyDraftBtn" type="button" class="btn-secondary btn-full">Copy draft text</button>
+        </details>
+
+        <p class="disclaimer" id="disclaimerBanner">
+          For local calculation and reference only — not formal legal advice. Based on Renters' Rights Act 2025 (England, eff. 1 May 2026), Protection from Eviction Act 1977, Housing Act 1988/2004, Renting Homes (Wales) Act 2016, and Private Housing (Tenancies) (Scotland) Act 2016.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-section">
+      <p><strong>Jurisdiction &amp; rent alignment:</strong> Under English and Welsh periodic rules, a tenant's Notice to Quit must give at least the statutory minimum notice and end on the <strong>last day of a rent period</strong> (the day before rent is due) or, under <em>Crate v Miller</em> [1947], the first day of the next period. In Scotland (PRT), 28 days' notice can end on any day.</p>
+      <p><strong>Deemed service:</strong> If you post your notice by 1st class post, allow <strong>2 working days</strong> for delivery before the notice clock starts. Check your tenancy agreement for agreed email service.</p>
+      <p><strong>Privacy &amp; offline use:</strong> 100% of calculations run locally in your browser. Zero data is uploaded, and share links contain only date and rule parameters — never names or addresses.</p>
+      <p><strong>Disclaimer &amp; legal sources:</strong> For local calculation and reference only — not formal legal advice. Constants reflect the Renters' Rights Act 2025 (England, commenced 1 May 2026), Protection from Eviction Act 1977 s.5, Interpretation Act 1978 s.7, Housing Act 2004 s.213, Gas Safety (Installation and Use) Regulations 1998, MEES EPC Regulations, Renting Homes (Wales) Act 2016, and Private Housing (Tenancies) (Scotland) Act 2016. Verify with Shelter, Citizens Advice, or a solicitor.</p>
+    </div>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="uk-section21-notice.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=uk-section21-notice&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <!-- web:otherApps --><a id="otherApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">View other apps by TaiOne ↗</a><!-- /web:otherApps -->
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" hidden>Undo</button>
+  </div>
+</body>
+</html>
