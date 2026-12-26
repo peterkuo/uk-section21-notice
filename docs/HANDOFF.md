@@ -33,4 +33,8 @@
   - `node ..\webapp-kit\tools\stability-smoke.mjs uk-section21-notice`：PASS（5/5 gates）
   - Headless Edge CDP 幾何與互動檢查（`1280x800` 桌機 + `390x844` 手機 + `file://offline.html`）：0 水平溢位、0 裁切遮擋、全可見按鈕 hit-test 通過且手機觸控 ≥ 44×44px、Reset Undo 與離線模式切換通過
 - **GitHub 儲存庫與 Pages**：`peterkuo/uk-section21-notice`（public，`main` 根目錄部署，正式網址 `https://peterkuo.github.io/uk-section21-notice/`；已移除 `.github/workflows/verify.yml` 因本機 `gh` OAuth 權限未含 `workflow` scope）。
+- **線上部署與投遞狀態（2026-12-26）**：
+  - GitHub Pages 部署 `8857744955` 狀態 `success`，`node tools/smoke.mjs --url https://peterkuo.github.io/uk-section21-notice/` 回報 `PASS pages-smoke`（`v001`, `index/version/offline 200`）。
+  - `publish-app.mjs uk-section21-notice --publish --queue` 已將本案投遞至 `webApps` 公關佇列（`directory_queue` `id: 208`，`status: pending`），標註為 (A) 類硬地區限定 `data-region="GB"` 與 `Beta` 標籤。
+  - Local 清單 `catalog.mjs --add` 當下因 `@catalog` 鎖正被 `node 13448` 持有而逾時未取鎖（不影響正式站與 `webApps` 佇列），待 `@catalog` 釋放後可再執行 `node tools/catalog.mjs --add uk-section21-notice "UK Notice to Quit"` 補登。
 - **待實機驗收項目**：iPhone / iPad Safari「加入主畫面」圖示與安全區頂端間距、Android Chrome 安裝與離線重開。
