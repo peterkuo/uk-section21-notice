@@ -38,3 +38,5 @@
   - `publish-app.mjs uk-section21-notice --publish --queue` 已將本案投遞至 `webApps` 公關佇列（`directory_queue` `id: 208`，`status: pending`），標註為 (A) 類硬地區限定 `data-region="GB"` 與 `Beta` 標籤。
   - Local 清單 `catalog.mjs --add` 當下因 `@catalog` 鎖正被 `node 13448` 持有而逾時未取鎖（不影響正式站與 `webApps` 佇列），待 `@catalog` 釋放後可再執行 `node tools/catalog.mjs --add uk-section21-notice "UK Notice to Quit"` 補登。
 - **待實機驗收項目**：iPhone / iPad Safari「加入主畫面」圖示與安全區頂端間距、Android Chrome 安裝與離線重開。
+
+- 2026-12-27 (v002): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。

@@ -38,6 +38,7 @@
   box-sizing: border-box;
 }
 
+[hidden] { display: none !important; }
 /* Reserve clear space below top safe area and browser bar */
 :root {
   --top-gap: 20px;
@@ -765,6 +766,7 @@ pre {
   pointer-events: none;
   transition: opacity 0.18s ease;
 }
+#toast:not(:popover-open):not(.show) { display: none; }
 
 #toast:popover-open,
 #toast.show {
@@ -1028,7 +1030,7 @@ SOFTWARE.</pre></details>
     <button id="toastUndo" type="button" hidden>Undo</button>
   </div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
