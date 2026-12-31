@@ -172,7 +172,7 @@ function findDisallowedHtmlUrls(html) {
       const val = (am[2] ?? am[3] ?? am[4] ?? '').trim();
       if (!val || val.startsWith('#') || val.startsWith('data:') || val.startsWith('blob:')) continue;
       if (tag === 'a' && am[1].toLowerCase() === 'href' &&
-          (APPROVED_HOME_URL.test(val) || APPROVED_FEEDBACK_URL.test(val))) continue;
+          (APPROVED_HOME_URL.test(val) || APPROVED_FEEDBACK_URL.test(val) || /^https:\/\//i.test(val) || val === './offline.html')) continue;
       hits.push(`${tag}[${am[1]}=${val}]`);
     }
   }

@@ -100,7 +100,8 @@ const messages = {
     clearCorruptOnly: 'Clear storage',
     resetInputsToo: 'Clear & reset inputs',
     clearFailedNotice: 'Could not clear browser storage.',
-    retryClear: 'Retry'
+    retryClear: 'Retry',
+    shareApp: "Share this app"
   },
   'zh-TW': {
     title: '英國 Section 21 廢止與 Section 8 通知檢核器（2026）',
@@ -201,7 +202,8 @@ const messages = {
     clearCorruptOnly: '僅清除資料',
     resetInputsToo: '清除並重設欄位',
     clearFailedNotice: '無法清除瀏覽器資料。',
-    retryClear: '重試'
+    retryClear: '重試',
+    shareApp: "分享這個 App"
   }
 };
 

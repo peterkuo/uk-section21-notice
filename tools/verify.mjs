@@ -23,7 +23,7 @@ const BASE_DEFAULTS = Object.fromEntries(descriptor.inputs.map(f => [f.id, Strin
 test('R219 test scope is versioned, linked and confirmed', () => {
   const profile = JSON.parse(read('tools/test-profile.json'));
   assert.equal(profile.status, 'confirmed');
-  assert.equal(profile.checkedVersion, 'v003');
+  assert.equal(profile.checkedVersion, 'v004');
   assert.ok(Array.isArray(profile.tasks) && profile.tasks.length >= 1);
   assert.match(read('docs/HANDOFF.md'), /test-profile\.json/);
   validateDirectoryNames(JSON.parse(read('tools/directory-names.json')));
