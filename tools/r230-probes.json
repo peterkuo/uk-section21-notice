@@ -1,0 +1,209 @@
+{
+  "amount": {
+    "digits": 0,
+    "decimal": ".",
+    "group": ",",
+    "allowGrouping": false,
+    "allowSpaceGrouping": false,
+    "signed": false,
+    "empty": null,
+    "zero": 0,
+    "grouped": [
+      "1,000",
+      null
+    ],
+    "min": "0",
+    "max": "600",
+    "extra": [
+      [
+        "0",
+        0
+      ],
+      [
+        "8",
+        8
+      ],
+      [
+        "12",
+        12
+      ],
+      [
+        "14",
+        14
+      ],
+      [
+        "-1",
+        null
+      ],
+      [
+        "12.5",
+        null
+      ]
+    ],
+    "basis": "UK-RRA-MONTHS: Strict non-negative integer tenancy months elapsed parser (0..600, ungrouped, unsigned, 0 decimals)"
+  },
+  "fields": {
+    "noticeTypeField": {
+      "field": "noticeType",
+      "outputId": "requiredNoticeMonths",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "section_8_ground_1a",
+        4
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "section_13",
+          null
+        ],
+        [
+          "ground_8",
+          null
+        ]
+      ],
+      "basis": "England Renters' Rights Act 2025 notice type enum (section_21 / section_8_ground_1a / section_8_ground_1 / tenant_ntq)"
+    },
+    "noticeServedDateField": {
+      "field": "noticeServedDate",
+      "outputId": "requiredNoticeMonths",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "2026-04-30",
+        2
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "2026-02-30",
+          null
+        ],
+        [
+          "01/05/2026",
+          null
+        ]
+      ],
+      "basis": "Strict UTC ISO notice served date (YYYY-MM-DD)"
+    },
+    "tenancyMonthsField": {
+      "field": "tenancyMonthsElapsed",
+      "outputId": "requiredNoticeMonths",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "14",
+        0
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "601",
+          null
+        ],
+        [
+          "11.5",
+          null
+        ]
+      ],
+      "basis": "Elapsed whole tenancy months (0..600)"
+    },
+    "depositProtectedField": {
+      "field": "depositProtected",
+      "outputId": "requiredNoticeMonths",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "false",
+        0
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "yes",
+          null
+        ],
+        [
+          "1",
+          null
+        ]
+      ],
+      "basis": "Tenancy deposit protection status (true / false)"
+    },
+    "complianceDocsField": {
+      "field": "complianceDocsServed",
+      "outputId": "requiredNoticeMonths",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "false",
+        0
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "no",
+          null
+        ],
+        [
+          "0",
+          null
+        ]
+      ],
+      "basis": "Gas Safety (CP12), EPC, and How to Rent compliance status (true / false)"
+    }
+  },
+  "boundaries": {
+    "section21AbolitionCliff": {
+      "field": "noticeServedDate",
+      "outputId": "requiredNoticeMonths",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "2026-04-30",
+        2
+      ],
+      "at": [
+        "2026-05-01",
+        0
+      ],
+      "after": [
+        "2026-05-02",
+        0
+      ],
+      "basis": "England Renters' Rights Act 2025 Section 21 abolition cliff: 2026-04-30 valid (2 months); 2026-05-01+ statutorily abolished (0 months, invalid)"
+    },
+    "rollingPeriodicConversionCliff": {
+      "field": "noticeServedDate",
+      "outputId": "postMay2026Periodic",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "2026-04-30",
+        false
+      ],
+      "at": [
+        "2026-05-01",
+        true
+      ],
+      "after": [
+        "2026-05-02",
+        true
+      ],
+      "basis": "All England assured shorthold tenancies convert automatically to rolling periodic tenancies on 2026-05-01"
+    }
+  }
+}

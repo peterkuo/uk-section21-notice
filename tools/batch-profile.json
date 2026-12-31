@@ -1,0 +1,64 @@
+{
+  "version": "2.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "UK-RRA-MONTHS: Strict non-negative integer tenancy months elapsed parser (0..600, ungrouped, unsigned, 0 decimals)",
+      "regional": true
+    },
+    "noticeTypeField": {
+      "kind": "field",
+      "basis": "England Renters' Rights Act 2025 notice type enum (section_21 / section_8_ground_1a / section_8_ground_1 / tenant_ntq)",
+      "regional": true
+    },
+    "noticeServedDateField": {
+      "kind": "field",
+      "basis": "Strict UTC ISO notice served date (YYYY-MM-DD)",
+      "regional": true
+    },
+    "tenancyMonthsField": {
+      "kind": "field",
+      "basis": "Elapsed whole tenancy months (0..600)",
+      "regional": true
+    },
+    "depositProtectedField": {
+      "kind": "field",
+      "basis": "Tenancy deposit protection status (true / false)",
+      "regional": true
+    },
+    "complianceDocsField": {
+      "kind": "field",
+      "basis": "Gas Safety (CP12), EPC, and How to Rent compliance status (true / false)",
+      "regional": true
+    },
+    "section21AbolitionCliff": {
+      "kind": "boundary",
+      "basis": "England Renters' Rights Act 2025 Section 21 abolition cliff: 2026-04-30 valid (2 months); 2026-05-01+ statutorily abolished (0 months, invalid)",
+      "regional": true
+    },
+    "rollingPeriodicConversionCliff": {
+      "kind": "boundary",
+      "basis": "All England assured shorthold tenancies convert automatically to rolling periodic tenancies on 2026-05-01",
+      "regional": true
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "slug": "uk-section21-notice",
+  "region": "GB",
+  "modelFamily": "M16",
+  "defaultLang": "en",
+  "themeColor": "#1d4ed8",
+  "bgColor": "#f7f7f4",
+  "displayNameEn": "UK Section 21 Abolition & Section 8 Notice Checker (2026)",
+  "displayNameZh": "英國 Section 21 廢止與 Section 8 通知檢核器（2026）",
+  "shortName": "UK Notice Checker",
+  "descriptionEn": "Check England Renters' Rights Act 2025 notice validity offline: Section 21 abolition from 1 May 2026, pre-abolition deposit & compliance checks, Section 8 Ground 1 / Ground 1A 4-month notice & 12-month protected period, and Tenant 2-month Notice to Quit.",
+  "langs": ["en", "zh-TW"],
+  "presets": {
+    "s21Abolished": {
+      "noticeType": "section_21",
+      "noticeServedDate": "2026-05-01",
+      "tenancyMonthsElapsed": "14",
+      "depositProtected": "true",
+      "complianceDocsServed": "true"
+    },
+    "s8SaleValid": {
+      "noticeType": "section_8_ground_1a",
+      "noticeServedDate": "2026-05-01",
+      "tenancyMonthsElapsed": "14",
+      "depositProtected": "true",
+      "complianceDocsServed": "true"
+    },
+    "s8SaleBlocked": {
+      "noticeType": "section_8_ground_1a",
+      "noticeServedDate": "2026-05-01",
+      "tenancyMonthsElapsed": "8",
+      "depositProtected": "true",
+      "complianceDocsServed": "true"
+    },
+    "tenantNtq": {
+      "noticeType": "tenant_ntq",
+      "noticeServedDate": "2026-05-01",
+      "tenancyMonthsElapsed": "6",
+      "depositProtected": "true",
+      "complianceDocsServed": "true"
+    }
+  },
+  "directoryNames": {
+    "en": "UK Notice to Quit",
+    "zh-TW": "英國租屋退租通知（UK）",
+    "zh-CN": "英国租房退租通知（UK）",
+    "ja": "英国 賃貸解約通知（UK）",
+    "ko": "영국 임대 해지 통지 (UK)",
+    "es": "Aviso de desalojo Reino Unido (UK)",
+    "pt": "Aviso de saída Reino Unido (UK)",
+    "fr": "Préavis location Royaume-Uni (UK)",
+    "de": "UK Mietkündigungs-Rechner (GB)",
+    "it": "Disdetta affitto Regno Unito (UK)",
+    "ru": "Уведомление об аренде UK",
+    "tr": "İngiltere Kira Fesih Bildirimi (UK)",
+    "ar": "إشعار إنهاء الإيجار (UK)",
+    "hi": "यूके किराया समाप्ति सूचना (UK)",
+    "bn": "যুক্তরাজ্য ভাড়া নোটিশ (UK)",
+    "id": "Notis Sewa Inggris (UK)",
+    "vi": "Thông báo trả nhà Anh (UK)",
+    "th": "คำนวณแจ้งย้ายออกสหราชอาณาจักร (UK)"
+  },
+  "lawScopeZh": "英國英格蘭《Renters' Rights Act 2025》（2026-05-01 生效）廢止 Section 21 無過失驅逐、全面轉為滾動定期租約、Section 8 Ground 1／1A 須 4 個月通知且前 12 個月受保護期，以及房客 2 個月退租通知之桌機雙欄、手機觸控與 A4 列印",
+  "taskSummaryZh": "英國英格蘭 Section 21 廢止檢核與 Section 8／房客通知期 2026 即時試算、情境預設、CSV 匯出與 A4 列印",
+  "phoneMinimumZh": "觸控目標 ≥ 44px，首屏即見 3 項核心 KPI 指標（通知效力、法定通知期、受保護期剩餘）與完整明細",
+  "phoneReasonZh": "行動裝置快速查核英格蘭 Section 21 廢止效力、Section 8 通知期與受保護期",
+  "desktopReasonZh": "桌面瀏覽器核對英格蘭 Renters' Rights Act 2025 條文、通知效力明細與列印存檔"
+}

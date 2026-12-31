@@ -1,656 +1,499 @@
 'use strict';
 
-const el = id => document.getElementById(id);
-const STORAGE_KEY = 'uk-section21-notice.state.v1';
-const SCHEMA_VERSION = 1;
-const DAY_MS = 86_400_000;
+(() => {
+  const calc = globalThis.ukSection21NoticeCalc;
+  const shell = globalThis.calcKitShell;
+  const desc = globalThis.CalculatorDescriptor;
+  if (!calc || !shell || !desc) return;
 
-const dialog = document.querySelector('dialog');
-const toast = el('toast');
-const toastText = el('toastText');
-const toastUndo = el('toastUndo');
-let toastTimer = 0;
-let undoHandler = null;
+  const { STORAGE_KEYS, PRESETS } = calc;
+  const FIELD_IDS = (desc.inputs || []).map(f => f.id);
+  const DEFAULT_STATE = Object.freeze(
+    Object.fromEntries((desc.inputs || []).map(f => [f.id, String(f.default)]))
+  );
 
-function hideToast() {
-  clearTimeout(toastTimer);
-  toast.classList.remove('show');
-  if (typeof toast.hidePopover === 'function') {
-    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  function createDefaultState() {
+    return { ...DEFAULT_STATE };
   }
-  toastUndo.hidden = true;
-  undoHandler = null;
-}
 
-function showToast(message, durationMs = 1800, onUndo = null) {
-  if (!toast) return;
-  clearTimeout(toastTimer);
-  toastText.textContent = String(message ?? '');
-  if (typeof onUndo === 'function') {
-    undoHandler = onUndo;
-    toastUndo.hidden = false;
-  } else {
-    undoHandler = null;
-    toastUndo.hidden = true;
-  }
-  if (typeof toast.showPopover === 'function') {
-    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    try { toast.showPopover(); } catch {}
-  }
-  toast.classList.add('show');
-  toastTimer = setTimeout(hideToast, durationMs);
-}
-
-toastUndo.onclick = () => {
-  const fn = undoHandler;
-  hideToast();
-  if (fn) fn();
-};
-
-// Error boundary recovery notice if an unexpected runtime error occurs
-window.addEventListener('error', () => {
-  showToast('Something went wrong. Try Reset to restore defaults.', 4000);
-});
-window.addEventListener('unhandledrejection', () => {
-  showToast('An unexpected action failed. Check your inputs.', 3000);
-});
-
-// Pure UTC calendar date helpers (zero timezone/DST drift)
-function pad2(n) {
-  return String(n).padStart(2, '0');
-}
-
-function toISO(ms) {
-  const d = new Date(ms);
-  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
-}
-
-function parseISO(iso) {
-  if (typeof iso !== 'string') return null;
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
-  if (!m) return null;
-  const y = Number(m[1]);
-  const mo = Number(m[2]);
-  const d = Number(m[3]);
-  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
-  const ms = Date.UTC(y, mo - 1, d);
-  const check = new Date(ms);
-  if (check.getUTCFullYear() !== y || check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== d) {
-    return null;
-  }
-  return ms;
-}
-
-function todayISO() {
-  const now = new Date();
-  return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
-}
-
-function daysInMonth(year, month1) {
-  return new Date(Date.UTC(year, month1, 0)).getUTCDate();
-}
-
-function makeClampedUTC(year, month1, day) {
-  const d = Math.min(day, daysInMonth(year, month1));
-  return Date.UTC(year, month1 - 1, d);
-}
-
-// House of Lords corresponding-date rule (Dodds v Walker [1981])
-function addMonthsClamped(ms, months) {
-  const d = new Date(ms);
-  const y = d.getUTCFullYear();
-  const m0 = d.getUTCMonth() + months;
-  const targetY = y + Math.floor(m0 / 12);
-  const targetM1 = ((m0 % 12) + 12) % 12 + 1;
-  return makeClampedUTC(targetY, targetM1, d.getUTCDate());
-}
-
-function addWorkingDays(ms, count) {
-  let cur = ms;
-  let remaining = count;
-  while (remaining > 0) {
-    cur += DAY_MS;
-    const wd = new Date(cur).getUTCDay();
-    if (wd !== 0 && wd !== 6) remaining--;
-  }
-  return cur;
-}
-
-const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
-function formatUKDate(ms) {
-  const d = new Date(ms);
-  return `${d.getUTCDate()} ${MONTHS_SHORT[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
-}
-
-function formatWeekday(ms) {
-  return WEEKDAYS[new Date(ms).getUTCDay()];
-}
-
-const VALID_JURISDICTIONS = new Set(['england-rra', 'england-common', 'wales-rhwa', 'scotland-prt']);
-const VALID_CYCLES = new Set(['monthly', 'weekly', 'fortnightly', 'four-weekly']);
-const VALID_DELIVERIES = new Set(['same-day', 'next-day', 'first-class']);
-
-function defaultState() {
-  const today = todayISO();
-  return {
-    schemaVersion: SCHEMA_VERSION,
-    jurisdiction: 'england-rra',
-    rentCycle: 'monthly',
-    rentDueDay: 1,
-    rentAnchorDate: today,
-    sentDate: today,
-    deliveryMethod: 'same-day',
-    checks: {
-      deposit: true,
-      gas: true,
-      epc: true,
-      eicr: true,
-      licence: true
-    }
+  const stateSchema = {
+    isValidV2: raw => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+      for (const k of FIELD_IDS) {
+        if (!Object.prototype.hasOwnProperty.call(raw, k)) return false;
+        if (typeof raw[k] !== 'string') return false;
+      }
+      return calc.compute(raw).ok === true;
+    },
+    runtimeToV2: rt => Object.fromEntries(FIELD_IDS.map(k => [k, String(rt[k] ?? '')])),
+    v2ToRuntime: v2 => Object.fromEntries(FIELD_IDS.map(k => [k, String(v2[k] ?? '')]))
   };
-}
 
-function sanitizeState(raw) {
-  const base = defaultState();
-  if (!raw || typeof raw !== 'object') return base;
-  if (VALID_JURISDICTIONS.has(raw.jurisdiction)) base.jurisdiction = raw.jurisdiction;
-  if (VALID_CYCLES.has(raw.rentCycle)) base.rentCycle = raw.rentCycle;
-  const due = Number(raw.rentDueDay);
-  if (Number.isInteger(due) && due >= 1 && due <= 31) base.rentDueDay = due;
-  if (parseISO(raw.rentAnchorDate) !== null) base.rentAnchorDate = raw.rentAnchorDate;
-  if (parseISO(raw.sentDate) !== null) base.sentDate = raw.sentDate;
-  if (VALID_DELIVERIES.has(raw.deliveryMethod)) base.deliveryMethod = raw.deliveryMethod;
-  if (raw.checks && typeof raw.checks === 'object') {
-    for (const k of Object.keys(base.checks)) {
-      if (typeof raw.checks[k] === 'boolean') base.checks[k] = raw.checks[k];
-    }
-  }
-  return base;
-}
+  const storage = shell.createStorageAdapter(STORAGE_KEYS, stateSchema);
+  let currentLang = 'en';
+  let runtime = createDefaultState();
+  let drafts = {};
+  let undoSnapshot = null;
+  let undoTimer = null;
+  let lastResult = null;
 
-function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaultState();
-    return sanitizeState(JSON.parse(raw));
-  } catch {
-    return defaultState();
-  }
-}
-
-function saveState(next) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // Ignore storage quota or private-mode failures gracefully.
-  }
-}
-
-function applyHashParams(target) {
-  if (!location.hash || location.hash.length < 2) return target;
-  const params = new URLSearchParams(location.hash.slice(1));
-  const candidate = { ...target };
-  if (params.has('j') && VALID_JURISDICTIONS.has(params.get('j'))) candidate.jurisdiction = params.get('j');
-  if (params.has('c') && VALID_CYCLES.has(params.get('c'))) candidate.rentCycle = params.get('c');
-  if (params.has('d')) {
-    const d = Number(params.get('d'));
-    if (Number.isInteger(d) && d >= 1 && d <= 31) candidate.rentDueDay = d;
-  }
-  if (params.has('a') && parseISO(params.get('a')) !== null) candidate.rentAnchorDate = params.get('a');
-  if (params.has('s') && parseISO(params.get('s')) !== null) candidate.sentDate = params.get('s');
-  if (params.has('m') && VALID_DELIVERIES.has(params.get('m'))) candidate.deliveryMethod = params.get('m');
-  return candidate;
-}
-
-// Compute minimum statutory expiry and period-aligned Notice to Quit dates
-function computeNoticeResult(cfg) {
-  const sentMs = parseISO(cfg.sentDate) ?? parseISO(todayISO());
-  const workDays = cfg.deliveryMethod === 'first-class' ? 2 : cfg.deliveryMethod === 'next-day' ? 1 : 0;
-  const serviceMs = workDays > 0 ? addWorkingDays(sentMs, workDays) : sentMs;
-
-  let minMonths = 0;
-  let minDays = 28;
-  let alignToPeriod = true;
-
-  if (cfg.jurisdiction === 'england-rra') {
-    minMonths = 2;
-    minDays = 0;
-  } else if (cfg.jurisdiction === 'england-common') {
-    if (cfg.rentCycle === 'monthly') {
-      minMonths = 1;
-      minDays = 0;
-    } else {
-      minMonths = 0;
-      minDays = 28;
-    }
-  } else if (cfg.jurisdiction === 'wales-rhwa') {
-    minMonths = 0;
-    minDays = 28;
-  } else if (cfg.jurisdiction === 'scotland-prt') {
-    minMonths = 0;
-    minDays = 28;
-    alignToPeriod = false;
+  function getDict() {
+    const m = typeof messages !== 'undefined' ? messages : {};
+    return m[currentLang] || m.en || {};
   }
 
-  const minEndMs = minMonths > 0
-    ? addMonthsClamped(serviceMs, minMonths)
-    : serviceMs + minDays * DAY_MS;
-  const minDayCount = Math.round((minEndMs - serviceMs) / DAY_MS);
+  function formatMonths(n, shortMode = false) {
+    const num = Number(n);
+    if (!Number.isFinite(num)) return '—';
+    if (currentLang === 'zh-TW') return num + ' 個月';
+    if (shortMode) return num + ' mo';
+    return num + (num === 1 ? ' month' : ' months');
+  }
 
-  if (!alignToPeriod) {
-    return {
-      sentMs,
-      serviceMs,
-      workDays,
-      minMonths,
-      minDayCount,
-      endMs: minEndMs,
-      altFirstDayMs: null,
-      periodStartMs: null,
-      periodEndMs: null,
-      alignToPeriod: false,
-      prefersFirstDay: false
+  function addMonthsIsoUtc(iso, months) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '').trim());
+    if (!m || !Number.isInteger(months) || months <= 0) return '—';
+    const y = Number(m[1]);
+    const mo0 = Number(m[2]) - 1 + months;
+    const d = Number(m[3]);
+    const ty = y + Math.floor(mo0 / 12);
+    const tm1 = ((mo0 % 12) + 12) % 12 + 1;
+    const maxD = new Date(Date.UTC(ty, tm1, 0)).getUTCDate();
+    const td = Math.min(d, maxD);
+    return `${String(ty).padStart(4, '0')}-${String(tm1).padStart(2, '0')}-${String(td).padStart(2, '0')}`;
+  }
+
+  function noticeTypeLabel(type, d) {
+    const map = {
+      section_21: d.optS21,
+      section_8_ground_1a: d.optS81A,
+      section_8_ground_1: d.optS81,
+      tenant_ntq: d.optNtq
     };
+    return map[type] || type;
   }
 
-  let periodStartMs;
-  let periodEndMs;
-  let firstDayCandidateMs;
+  function setLang(lang, persist = true) {
+    currentLang = lang === 'zh-TW' ? 'zh-TW' : 'en';
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = 'ltr';
+    const sel = document.getElementById('langSelect');
+    if (sel) sel.value = currentLang;
+    if (persist) storage.safeSet(STORAGE_KEYS.lang, currentLang);
+    const d = getDict();
+    if (d.title) document.title = d.title;
+    document.querySelectorAll('[data-text]').forEach(el => {
+      const k = el.dataset.text;
+      if (k && d[k]) el.textContent = d[k];
+    });
+    document.querySelectorAll('[data-title]').forEach(el => {
+      const k = el.dataset.title;
+      if (k && d[k]) el.title = d[k];
+    });
+    render();
+  }
 
-  if (cfg.rentCycle === 'monthly') {
-    const ref = new Date(minEndMs);
-    let y = ref.getUTCFullYear();
-    let m1 = ref.getUTCMonth() + 1;
-    // Scan monthly periods starting near minEndMs
-    let foundLast = null;
-    let foundFirst = null;
-    for (let offset = -1; offset <= 3; offset++) {
-      const totalM0 = y * 12 + (m1 - 1) + offset;
-      const py = Math.floor(totalM0 / 12);
-      const pm1 = (totalM0 % 12) + 1;
-      const ny = Math.floor((totalM0 + 1) / 12);
-      const nm1 = ((totalM0 + 1) % 12) + 1;
-      const pStart = makeClampedUTC(py, pm1, cfg.rentDueDay);
-      const nextStart = makeClampedUTC(ny, nm1, cfg.rentDueDay);
-      const pEnd = nextStart - DAY_MS;
-      if (foundFirst === null && pStart >= minEndMs) {
-        foundFirst = { start: pStart, end: pEnd };
+  function armUndo(prevRuntime, prevDrafts) {
+    undoSnapshot = { runtime: { ...prevRuntime }, drafts: { ...prevDrafts } };
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => { undoSnapshot = null; renderAlerts(); }, 8000);
+  }
+
+  function syncInputsToDom() {
+    const st = storage.getState();
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const val = Object.prototype.hasOwnProperty.call(drafts, id) ? drafts[id] : runtime[id];
+      if (el.value !== String(val)) el.value = String(val);
+      el.setAttribute('aria-invalid', Object.prototype.hasOwnProperty.call(drafts, id) ? 'true' : 'false');
+    });
+
+    const toggle = document.getElementById('saveToggle');
+    if (toggle) toggle.checked = st.storageOptIn;
+    const hasSavedControls = st.storageOptIn || st.storageCorruptError || st.conflictPending || st.clearFailedError;
+    const clearBtn = document.getElementById('clearSavedBtn');
+    const confirmBtn = document.getElementById('confirmClearBtn');
+    const cancelBtn = document.getElementById('cancelClearBtn');
+    if (clearBtn) clearBtn.hidden = !hasSavedControls || st.pendingClearConfirm;
+    if (confirmBtn) confirmBtn.hidden = !hasSavedControls || !st.pendingClearConfirm;
+    if (cancelBtn) cancelBtn.hidden = !hasSavedControls || !st.pendingClearConfirm;
+  }
+
+  function renderAlerts() {
+    const host = document.getElementById('alertHost');
+    if (!host) return;
+    host.textContent = '';
+    const d = getDict();
+    const st = storage.getState();
+
+    if (undoSnapshot) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-warn';
+      const p = document.createElement('span');
+      p.textContent = d.undoNotice;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-sm';
+      btn.textContent = d.undoBtn;
+      btn.onclick = () => {
+        if (!undoSnapshot) return;
+        runtime = { ...undoSnapshot.runtime };
+        drafts = { ...undoSnapshot.drafts };
+        undoSnapshot = null;
+        clearTimeout(undoTimer);
+        if (storage.getState().storageOptIn && Object.keys(drafts).length === 0) {
+          storage.writeStateV2(runtime, false);
+        }
+        render();
+      };
+      box.append(p, btn);
+      host.appendChild(box);
+    }
+
+    if (st.clearFailedError) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-danger';
+      const p = document.createElement('span');
+      p.textContent = d.clearFailedNotice;
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'btn-sm btn-danger';
+      retryBtn.textContent = d.retryClear;
+      retryBtn.onclick = () => { storage.clearAllAppStorage(); render(); };
+      box.append(p, retryBtn);
+      host.appendChild(box);
+    }
+
+    if (st.storageCorruptError) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-danger';
+      const p = document.createElement('span');
+      p.textContent = d.corruptNotice;
+      if (!st.pendingRecoverConfirm) {
+        const startBtn = document.createElement('button');
+        startBtn.type = 'button';
+        startBtn.className = 'btn-sm';
+        startBtn.textContent = d.recoverDefaults;
+        startBtn.onclick = () => { storage.setPendingRecoverConfirm(true); renderAlerts(); };
+        box.append(p, startBtn);
+      } else {
+        const clearOnlyBtn = document.createElement('button');
+        clearOnlyBtn.type = 'button';
+        clearOnlyBtn.className = 'btn-sm btn-danger';
+        clearOnlyBtn.textContent = d.clearCorruptOnly;
+        clearOnlyBtn.onclick = () => { storage.clearAllAppStorage(); render(); };
+        const clearResetBtn = document.createElement('button');
+        clearResetBtn.type = 'button';
+        clearResetBtn.className = 'btn-sm btn-danger';
+        clearResetBtn.textContent = d.resetInputsToo;
+        clearResetBtn.onclick = () => {
+          armUndo(runtime, drafts);
+          if (storage.clearAllAppStorage()) {
+            runtime = createDefaultState();
+            drafts = {};
+          }
+          render();
+        };
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'btn-sm';
+        cancelBtn.textContent = d.cancelBtn;
+        cancelBtn.onclick = () => { storage.setPendingRecoverConfirm(false); renderAlerts(); };
+        box.append(p, clearOnlyBtn, clearResetBtn, cancelBtn);
       }
-      if (foundLast === null && pEnd >= minEndMs) {
-        foundLast = { start: pStart, end: pEnd };
+      host.appendChild(box);
+    }
+
+    if (st.conflictPending) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-warn';
+      const p = document.createElement('span');
+      p.textContent = d.conflictNotice;
+      const reloadBtn = document.createElement('button');
+      reloadBtn.type = 'button';
+      reloadBtn.className = 'btn-sm';
+      reloadBtn.textContent = d.reloadLatest;
+      reloadBtn.onclick = () => {
+        const loaded = storage.reloadLatestFromStorage();
+        if (loaded.ok) { runtime = loaded.runtime; drafts = {}; }
+        render();
+      };
+      const overwriteBtn = document.createElement('button');
+      overwriteBtn.type = 'button';
+      overwriteBtn.className = 'btn-sm';
+      overwriteBtn.textContent = d.overwriteSaved;
+      overwriteBtn.onclick = () => {
+        storage.clearConflict();
+        storage.writeStateV2(runtime, true, true);
+        render();
+      };
+      box.append(p, reloadBtn, overwriteBtn);
+      host.appendChild(box);
+    }
+  }
+
+  function render() {
+    const mBox = document.getElementById('manualCopyBox');
+    const mArea = document.getElementById('manualCopyArea');
+    if (mBox) mBox.hidden = true;
+    if (mArea) mArea.value = '';
+
+    syncInputsToDom();
+    renderAlerts();
+
+    const d = getDict();
+    const res = calc.evaluateRuntimeWithDrafts(runtime, drafts);
+    lastResult = res;
+
+    const statusEl = document.getElementById('statusBanner');
+    const actionBtns = ['copyBtn', 'csvBtn', 'printBtn'].map(id => document.getElementById(id));
+    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    const OUTPUT_IDS = [
+      'msStatusVal', 'msNoticeVal', 'msProtectedVal',
+      'kpiValidVal', 'kpiNoticeVal', 'kpiProtectedVal', 'kpiRegimeVal',
+      'rowTypeVal', 'rowServedVal', 'rowRegimeVal', 'rowS21StatusVal',
+      'rowValidVal', 'rowNoticeVal', 'rowProtectedVal', 'rowEarliestEndVal'
+    ];
+
+    if (!res.ok) {
+      if (res.errorField) {
+        const badEl = document.getElementById(res.errorField);
+        if (badEl) badEl.setAttribute('aria-invalid', 'true');
       }
-    }
-    periodStartMs = foundLast.start;
-    periodEndMs = foundLast.end;
-    firstDayCandidateMs = foundFirst.start;
-  } else {
-    const cycleDays = cfg.rentCycle === 'weekly' ? 7 : cfg.rentCycle === 'fortnightly' ? 14 : 28;
-    const anchorMs = parseISO(cfg.rentAnchorDate) ?? serviceMs;
-    const diffDays = Math.floor((minEndMs - anchorMs) / DAY_MS);
-    let kEnd = Math.floor(diffDays / cycleDays) - 1;
-    while (anchorMs + (kEnd + 1) * cycleDays * DAY_MS - DAY_MS < minEndMs) kEnd++;
-    periodStartMs = anchorMs + kEnd * cycleDays * DAY_MS;
-    periodEndMs = anchorMs + (kEnd + 1) * cycleDays * DAY_MS - DAY_MS;
-
-    let kFirst = kEnd - 1;
-    while (anchorMs + kFirst * cycleDays * DAY_MS < minEndMs) kFirst++;
-    firstDayCandidateMs = anchorMs + kFirst * cycleDays * DAY_MS;
-  }
-
-  const prefersFirstDay = firstDayCandidateMs < periodEndMs;
-  const primaryEndMs = prefersFirstDay ? firstDayCandidateMs : periodEndMs;
-  const altMs = prefersFirstDay ? periodEndMs : firstDayCandidateMs;
-
-  return {
-    sentMs,
-    serviceMs,
-    workDays,
-    minMonths,
-    minDayCount,
-    endMs: primaryEndMs,
-    altMs,
-    periodStartMs,
-    periodEndMs,
-    alignToPeriod: true,
-    prefersFirstDay
-  };
-}
-
-function findCutoffDate(cfg, targetEndMs) {
-  const startMs = parseISO(cfg.sentDate) ?? parseISO(todayISO());
-  let lastValid = startMs;
-  for (let i = 1; i <= 70; i++) {
-    const probeMs = startMs + i * DAY_MS;
-    const probeCfg = { ...cfg, sentDate: toISO(probeMs) };
-    const res = computeNoticeResult(probeCfg);
-    if (res.endMs === targetEndMs) {
-      lastValid = probeMs;
-    } else if (res.endMs > targetEndMs) {
-      break;
-    }
-  }
-  return lastValid;
-}
-
-// Populate day 1..31 selector with UK ordinals
-function ordinal(n) {
-  const mod100 = n % 100;
-  if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
-  const mod10 = n % 10;
-  if (mod10 === 1) return `${n}st`;
-  if (mod10 === 2) return `${n}nd`;
-  if (mod10 === 3) return `${n}rd`;
-  return `${n}th`;
-}
-
-const dueSelect = el('rentDueDay');
-for (let d = 1; d <= 31; d++) {
-  dueSelect.add(new Option(ordinal(d), String(d)));
-}
-
-let state = applyHashParams(loadState());
-
-function isAppDirty() {
-  const def = defaultState();
-  return state.jurisdiction !== def.jurisdiction ||
-    state.rentCycle !== def.rentCycle ||
-    state.rentDueDay !== def.rentDueDay ||
-    !Object.values(state.checks).every(Boolean);
-}
-
-function syncFormFromState() {
-  el('jurisdiction').value = state.jurisdiction;
-  el('rentCycle').value = state.rentCycle;
-  el('rentDueDay').value = String(state.rentDueDay);
-  el('rentAnchorDate').value = state.rentAnchorDate;
-  el('sentDate').value = state.sentDate;
-  el('deliveryMethod').value = state.deliveryMethod;
-
-  const isMonthly = state.rentCycle === 'monthly';
-  el('rentDueDayWrap').hidden = !isMonthly;
-  el('rentAnchorWrap').hidden = isMonthly;
-
-  const map = {
-    deposit: 'chkDeposit',
-    gas: 'chkGas',
-    epc: 'chkEpc',
-    eicr: 'chkEicr',
-    licence: 'chkLicence'
-  };
-  for (const [key, id] of Object.entries(map)) {
-    el(id).setAttribute('aria-checked', state.checks[key] ? 'true' : 'false');
-  }
-}
-
-function buildDraftLetter(cfg, res) {
-  const sentStr = formatUKDate(res.sentMs);
-  const endStr = formatUKDate(res.endMs);
-  const serviceStr = formatUKDate(res.serviceMs);
-  const regimeNote = cfg.jurisdiction === 'scotland-prt'
-    ? 'Private Residential Tenancy (28 days statutory notice)'
-    : cfg.jurisdiction === 'wales-rhwa'
-      ? 'Standard Occupation Contract (4 weeks notice aligned to rent period)'
-      : cfg.jurisdiction === 'england-common'
-        ? 'Periodic Tenancy (aligned to rent period)'
-        : 'Assured Periodic Tenancy (2 months notice under the Renters\' Rights Act 2025)';
-
-  return [
-    `Date: ${sentStr}`,
-    `To: [Landlord / Letting Agent Name]`,
-    `Property: [Full Rental Property Address & Postcode]`,
-    ``,
-    `Re: Formal Tenant Notice to Quit — ${regimeNote}`,
-    ``,
-    `Dear [Landlord / Letting Agent Name],`,
-    ``,
-    `Please accept this letter as formal written notice to terminate my periodic tenancy at the above property.`,
-    ``,
-    `In accordance with the statutory notice period (deemed served on ${serviceStr}), my tenancy will end on ${endStr} (${formatWeekday(res.endMs)}). I will vacate the property and return all keys on or before this date.`,
-    ``,
-    `Please confirm receipt of this notice in writing and let me know arrangements for the check-out inspection and return of my tenancy deposit.`,
-    ``,
-    `Yours sincerely,`,
-    ``,
-    `[Your Full Name(s)]`,
-    `[Contact Phone / Email]`
-  ].join('\n');
-}
-
-function renderCompliance() {
-  const c = state.checks;
-  const issues = [];
-  if (!c.deposit) {
-    issues.push('Deposit unprotected or Prescribed Info missing: bars most Section 8 possession claims (except ASB) and exposes the landlord to a 1x–3x deposit penalty claim.');
-  }
-  if (!c.gas) {
-    issues.push('Gas Safety (CP12) missing: serious statutory breach risking local authority civil penalties and prosecution.');
-  }
-  if (!c.epc) {
-    issues.push('EPC (Band E+) missing: unlawful to let under MEES without a valid exemption; risks council enforcement fines.');
-  }
-  if (!c.eicr) {
-    issues.push('EICR / alarms missing: breach of Electrical Safety Standards & Smoke/CO Alarm Regulations; local councils can issue remedial notices and fines.');
-  }
-  if (!c.licence) {
-    issues.push('Property licence / written terms missing: operating an unlicensed licensable HMO/property can trigger a Rent Repayment Order (up to 12–24 months rent) and possession bars.');
-  }
-
-  const badge = el('complianceBadge');
-  const box = el('complianceSummary');
-  box.replaceChildren();
-
-  if (issues.length === 0) {
-    badge.textContent = 'All checked';
-    badge.className = 'status-pill status-ok';
-    box.className = 'verdict-box';
-    const p = document.createElement('p');
-    p.textContent = 'All 5 core compliance items are confirmed. No documentary compliance bar is flagged on these prerequisites (a landlord serving Section 8 still needs a valid statutory ground and correct notice period).';
-    box.append(p);
-  } else {
-    badge.textContent = `${issues.length} issue${issues.length > 1 ? 's' : ''} flagged`;
-    badge.className = 'status-pill status-warn';
-    box.className = 'verdict-box is-warn';
-    const p = document.createElement('p');
-    p.textContent = `${issues.length} compliance prerequisite${issues.length > 1 ? 's are' : ' is'} unchecked:`;
-    const ul = document.createElement('ul');
-    for (const msg of issues) {
-      const li = document.createElement('li');
-      li.textContent = msg;
-      ul.append(li);
-    }
-    box.append(p, ul);
-  }
-}
-
-function render() {
-  const res = computeNoticeResult(state);
-  const actualDays = Math.round((res.endMs - res.serviceMs) / DAY_MS);
-  const alignDelta = actualDays - res.minDayCount;
-
-  el('endDateOut').textContent = formatUKDate(res.endMs);
-  if (!res.alignToPeriod) {
-    el('endDateMeta').textContent = `${formatWeekday(res.endMs)} · Any day allowed (Scotland PRT)`;
-    el('altDateNote').hidden = true;
-    el('periodWindowOut').textContent = 'Not required (Scotland PRT)';
-  } else if (res.prefersFirstDay) {
-    el('endDateMeta').textContent = `${formatWeekday(res.endMs)} · First day of rent period (Crate v Miller)`;
-    el('altDateNote').textContent = `Or ${formatUKDate(res.altMs)} (${formatWeekday(res.altMs)}) as the last day of the following rent period.`;
-    el('altDateNote').hidden = false;
-    el('periodWindowOut').textContent = `${formatUKDate(res.periodStartMs)} – ${formatUKDate(res.periodEndMs)}`;
-  } else {
-    el('endDateMeta').textContent = `${formatWeekday(res.endMs)} · Last day of rent period`;
-    el('altDateNote').textContent = `Under Crate v Miller [1947], expiring on ${formatUKDate(res.altMs)} (first day of next period) is also valid.`;
-    el('altDateNote').hidden = false;
-    el('periodWindowOut').textContent = `${formatUKDate(res.periodStartMs)} – ${formatUKDate(res.periodEndMs)}`;
-  }
-
-  el('serviceDateOut').textContent = res.workDays > 0
-    ? `${formatUKDate(res.serviceMs)} (+${res.workDays} working day${res.workDays > 1 ? 's' : ''})`
-    : `${formatUKDate(res.serviceMs)} (same day)`;
-
-  el('minNoticeOut').textContent = res.minMonths > 0
-    ? `${res.minMonths} calendar month${res.minMonths > 1 ? 's' : ''} (${res.minDayCount} days)`
-    : `${res.minDayCount} days`;
-
-  el('actualNoticeOut').textContent = alignDelta > 0
-    ? `${actualDays} days (+${alignDelta}d period align)`
-    : `${actualDays} days`;
-
-  const cutoffMs = findCutoffDate(state, res.endMs);
-  el('cutoffTip').textContent = cutoffMs > res.sentMs
-    ? `Serve on or before ${formatUKDate(cutoffMs)} (${formatWeekday(cutoffMs)}) to keep ${formatUKDate(res.endMs)}.`
-    : `Today is the final day to serve for ${formatUKDate(res.endMs)} under these delivery settings.`;
-
-  el('draftLetter').textContent = buildDraftLetter(state, res);
-  renderCompliance();
-}
-
-function updateAndPersist() {
-  saveState(state);
-  render();
-}
-
-// Wire form inputs
-el('jurisdiction').onchange = e => { state.jurisdiction = e.target.value; updateAndPersist(); };
-el('rentCycle').onchange = e => {
-  state.rentCycle = e.target.value;
-  syncFormFromState();
-  updateAndPersist();
-};
-el('rentDueDay').onchange = e => { state.rentDueDay = Number(e.target.value); updateAndPersist(); };
-el('rentAnchorDate').onchange = e => {
-  if (parseISO(e.target.value) !== null) {
-    state.rentAnchorDate = e.target.value;
-    updateAndPersist();
-  }
-};
-el('sentDate').onchange = e => {
-  if (parseISO(e.target.value) !== null) {
-    state.sentDate = e.target.value;
-    updateAndPersist();
-  }
-};
-el('deliveryMethod').onchange = e => { state.deliveryMethod = e.target.value; updateAndPersist(); };
-
-// Wire compliance switches
-const switchMap = [
-  ['chkDeposit', 'deposit'],
-  ['chkGas', 'gas'],
-  ['chkEpc', 'epc'],
-  ['chkEicr', 'eicr'],
-  ['chkLicence', 'licence']
-];
-for (const [id, key] of switchMap) {
-  el(id).onclick = () => {
-    state.checks[key] = !state.checks[key];
-    syncFormFromState();
-    updateAndPersist();
-  };
-}
-
-// Clipboard helper with graceful fallback
-async function copyText(text, successMsg) {
-  try {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      await navigator.clipboard.writeText(text);
-      showToast(successMsg);
+      if (statusEl) {
+        statusEl.className = 'status-banner status-danger';
+        statusEl.textContent = d.errInvalidInput + (res.errorField ? ' (' + res.errorField + ')' : '');
+      }
+      OUTPUT_IDS.forEach(id => setText(id, '—'));
+      actionBtns.forEach(b => { if (b) b.disabled = true; });
       return;
     }
-  } catch {
-    // Fall through to legacy execCommand copy
-  }
-  const ta = document.createElement('textarea');
-  ta.value = text;
-  ta.setAttribute('readonly', '');
-  ta.style.position = 'fixed';
-  ta.style.opacity = '0';
-  document.body.append(ta);
-  ta.select();
-  try {
-    document.execCommand('copy');
-    showToast(successMsg);
-  } catch {
-    showToast('Copy failed — select text manually to copy.', 2500);
-  } finally {
-    ta.remove();
-  }
-}
+    actionBtns.forEach(b => { if (b) b.disabled = false; });
 
-el('copyNoticeBtn').onclick = () => {
-  copyText(el('draftLetter').textContent, 'Notice letter copied');
-};
+    const validText = res.valid ? d.valValid : d.valInvalid;
+    const noticeShort = res.section21Abolished ? d.valAbolishedShort : formatMonths(res.requiredNoticeMonths, true);
+    const noticeFull = res.section21Abolished ? d.valAbolished : formatMonths(res.requiredNoticeMonths, false);
+    const protShort = formatMonths(res.protectedPeriodMonthsLeft, true);
+    const protFull = formatMonths(res.protectedPeriodMonthsLeft, false);
+    const regimeText = res.postMay2026Periodic ? d.valRegimePeriodic : d.valRegimePre;
+    const s21StatusText = res.section21Abolished ? d.valAbolished : d.valNotAbolished;
+    const earliestEnd = res.valid ? addMonthsIsoUtc(runtime.noticeServedDate, Number(res.requiredNoticeMonths)) : '—';
 
-el('copyDraftBtn').onclick = () => {
-  copyText(el('draftLetter').textContent, 'Draft text copied');
-};
+    setText('msStatusVal', validText);
+    setText('msNoticeVal', noticeShort);
+    setText('msProtectedVal', protShort);
 
-el('shareBtn').onclick = async () => {
-  const params = new URLSearchParams({
-    j: state.jurisdiction,
-    c: state.rentCycle,
-    d: String(state.rentDueDay),
-    a: state.rentAnchorDate,
-    s: state.sentDate,
-    m: state.deliveryMethod
-  });
-  const base = location.protocol === 'file:'
-    ? 'https://peterkuo.github.io/uk-section21-notice/'
-    : `${location.origin}${location.pathname}`;
-  const url = `${base}#${params.toString()}`;
-  const summary = `UK Notice to Quit — Earliest valid end date: ${el('endDateOut').textContent} (${el('endDateMeta').textContent}).`;
-  if (navigator.share) {
-    try {
-      await navigator.share({ title: 'UK Notice to Quit Generator', text: summary, url });
-      return;
-    } catch {
-      // Fall back to clipboard copy on cancel or unsupported desktop share
+    setText('kpiValidVal', validText);
+    setText('kpiNoticeVal', noticeFull);
+    setText('kpiProtectedVal', protFull);
+    setText('kpiRegimeVal', regimeText);
+
+    setText('rowTypeVal', noticeTypeLabel(runtime.noticeType, d));
+    setText('rowServedVal', runtime.noticeServedDate);
+    setText('rowRegimeVal', regimeText);
+    setText('rowS21StatusVal', s21StatusText);
+    setText('rowValidVal', validText);
+    setText('rowNoticeVal', noticeFull);
+    setText('rowProtectedVal', protFull);
+    setText('rowEarliestEndVal', earliestEnd);
+
+    const bannerMap = {
+      abolished_2026_05_01: ['status-danger', d.stAbolished],
+      invalid_deposit_unprotected: ['status-danger', d.stInvalidDeposit],
+      invalid_compliance_docs: ['status-danger', d.stInvalidCompliance],
+      blocked_protected_period: ['status-warn', d.stBlockedProtected],
+      valid_pre_abolition_s21: ['status-ok', d.stValidPreS21],
+      valid_section_8_4m: ['status-ok', d.stValidS8],
+      valid_tenant_ntq_2m: ['status-ok', d.stValidTenant]
+    };
+    const [bannerCls, bannerMsg] = bannerMap[res.statusCode] || ['status-ok', validText];
+    if (statusEl) {
+      statusEl.className = 'status-banner ' + bannerCls;
+      statusEl.textContent = bannerMsg;
     }
   }
-  await copyText(`${summary}\n${url}`, 'Share link & summary copied');
-};
 
-el('resetBtn').onclick = () => {
-  const previous = JSON.parse(JSON.stringify(state));
-  state = defaultState();
-  if (location.protocol !== 'file:' && location.hash) {
-    history.replaceState(null, '', location.pathname + location.search);
+  function showToast(text) {
+    const el = document.getElementById('toastStatus');
+    if (!el) return;
+    el.textContent = text;
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => { el.textContent = ''; }, 3000);
   }
-  syncFormFromState();
-  updateAndPersist();
-  showToast('Reset to defaults', 4000, () => {
-    state = previous;
-    syncFormFromState();
-    updateAndPersist();
-    showToast('Restored previous settings');
-  });
-};
 
-// Header version, Help text hydration & modal
-el('version').textContent = RELEASE + ' · Beta';
-const t = (typeof messages !== 'undefined' && messages.en) || {};
-for (const node of document.querySelectorAll('[data-text]')) {
-  const key = node.dataset.text;
-  if (t[key]) node.textContent = t[key];
-}
-el('help').onclick = () => dialog.showModal();
-
-const fb = el('feedback');
-if (fb) {
-  const params = new URLSearchParams({ app: 'uk-section21-notice', v: RELEASE, lang: 'en' });
-  fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
-}
-
-document.addEventListener('keydown', event => {
-  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
-    const tag = document.activeElement?.tagName;
-    if (tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'TEXTAREA' && !dialog.open) {
-      event.preventDefault();
-      dialog.showModal();
+  function onFieldInput(id, raw) {
+    const trimmed = String(raw).trim();
+    const candidate = { ...runtime, ...drafts, [id]: trimmed };
+    const check = calc.compute(candidate);
+    if (check.ok) {
+      drafts = {};
+      runtime = candidate;
+      storage.setDirty(true);
+      if (storage.getState().storageOptIn) {
+        storage.writeStateV2(runtime, false);
+      }
+    } else {
+      drafts = { ...drafts, [id]: raw };
     }
+    render();
   }
-});
 
-syncFormFromState();
-render();
+  function buildSummaryText() {
+    if (!lastResult || !lastResult.ok) return '';
+    const r = lastResult;
+    const d = getDict();
+    const typeLbl = noticeTypeLabel(runtime.noticeType, d);
+    const validText = r.valid ? d.valValid : d.valInvalid;
+    const noticeFull = r.section21Abolished ? d.valAbolished : formatMonths(r.requiredNoticeMonths, false);
+    const earliestEnd = r.valid ? addMonthsIsoUtc(runtime.noticeServedDate, Number(r.requiredNoticeMonths)) : '—';
+    if (currentLang === 'zh-TW') {
+      return [
+        d.title,
+        `通知類型：${typeLbl}｜送達日期：${runtime.noticeServedDate}｜已承租：${runtime.tenancyMonthsElapsed} 個月`,
+        `法定效力：${validText}｜最低通知期：${noticeFull}｜保護期剩餘：${formatMonths(r.protectedPeriodMonthsLeft)}｜最早屆滿日：${earliestEnd}`
+      ].join('\n');
+    }
+    return [
+      d.title,
+      `Notice: ${typeLbl} | Served: ${runtime.noticeServedDate} | Elapsed: ${runtime.tenancyMonthsElapsed}m`,
+      `Validity: ${validText} | Required Notice: ${noticeFull} | Protected Left: ${formatMonths(r.protectedPeriodMonthsLeft)} | Earliest Expiry: ${earliestEnd}`
+    ].join('\n');
+  }
+
+  function exportCsv() {
+    if (!lastResult || !lastResult.ok) return;
+    const r = lastResult;
+    const d = getDict();
+    const colItem = currentLang === 'zh-TW' ? '項目' : 'Metric';
+    const colVal = currentLang === 'zh-TW' ? '數值' : 'Value';
+    const earliestEnd = r.valid ? addMonthsIsoUtc(runtime.noticeServedDate, Number(r.requiredNoticeMonths)) : '—';
+    const rows = [
+      [colItem, colVal],
+      ['Rule Set', calc.LAW_META.ruleSetId],
+      [d.lblNoticeType, runtime.noticeType],
+      [d.lblServedDate, runtime.noticeServedDate],
+      [d.lblMonthsElapsed, runtime.tenancyMonthsElapsed],
+      [d.lblDeposit, runtime.depositProtected],
+      [d.lblCompliance, runtime.complianceDocsServed],
+      [d.rowRegime, r.postMay2026Periodic ? d.valRegimePeriodic : d.valRegimePre],
+      [d.rowS21Status, r.section21Abolished ? d.valAbolished : d.valNotAbolished],
+      [d.rowValid, r.valid ? d.valValid : d.valInvalid],
+      [d.rowNotice, r.section21Abolished ? d.valAbolished : formatMonths(r.requiredNoticeMonths)],
+      [d.rowProtected, formatMonths(r.protectedPeriodMonthsLeft)],
+      [d.rowEarliestEnd, earliestEnd],
+      ['statusCode', r.statusCode]
+    ];
+    shell.exportCsvFile('uk-section21-notice-2026.csv', rows);
+    showToast(d.csvDone);
+  }
+
+  function boot() {
+    const relEl = document.getElementById('activeVersion');
+    if (relEl && typeof RELEASE === 'string') relEl.textContent = RELEASE;
+
+    const savedLang = storage.safeGet(STORAGE_KEYS.lang);
+    const initialLang = (savedLang.ok && (savedLang.value === 'en' || savedLang.value === 'zh-TW'))
+      ? savedLang.value
+      : 'en';
+
+    const booted = storage.bootFromStorage();
+    if (booted.restored && booted.runtime) runtime = booted.runtime;
+
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', e => onFieldInput(id, e.target.value));
+        el.addEventListener('change', e => onFieldInput(id, e.target.value));
+      }
+    });
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.preset;
+        if (!PRESETS[key]) return;
+        armUndo(runtime, drafts);
+        runtime = { ...createDefaultState(), ...PRESETS[key] };
+        drafts = {};
+        if (storage.getState().storageOptIn) storage.writeStateV2(runtime, false);
+        render();
+      });
+    });
+
+    document.getElementById('resetBtn')?.addEventListener('click', () => {
+      armUndo(runtime, drafts);
+      runtime = createDefaultState();
+      drafts = {};
+      if (storage.getState().storageOptIn) storage.writeStateV2(runtime, false);
+      render();
+    });
+
+    document.getElementById('langSelect')?.addEventListener('change', e => setLang(e.target.value, true));
+
+    document.getElementById('saveToggle')?.addEventListener('change', e => {
+      if (e.target.checked) {
+        if (storage.getState().storageCorruptError) { e.target.checked = false; render(); return; }
+        storage.setPendingClearConfirm(false);
+        storage.writeStateV2(runtime, true);
+      } else {
+        e.target.checked = true;
+        storage.setPendingClearConfirm(true);
+      }
+      render();
+    });
+
+    document.getElementById('clearSavedBtn')?.addEventListener('click', () => {
+      storage.setPendingClearConfirm(true);
+      render();
+    });
+    document.getElementById('confirmClearBtn')?.addEventListener('click', () => {
+      storage.clearAllAppStorage();
+      render();
+    });
+    document.getElementById('cancelClearBtn')?.addEventListener('click', () => {
+      storage.setPendingClearConfirm(false);
+      render();
+    });
+
+    const mBox = document.getElementById('manualCopyBox');
+    const mArea = document.getElementById('manualCopyArea');
+    document.getElementById('closeManualCopyBtn')?.addEventListener('click', () => {
+      if (mBox) mBox.hidden = true;
+      if (mArea) mArea.value = '';
+    });
+
+    document.getElementById('copyBtn')?.addEventListener('click', async () => {
+      const text = buildSummaryText();
+      if (!text) return;
+      const ok = await shell.copyTextWithFallback(text, mBox, mArea);
+      showToast(ok ? getDict().copied : getDict().copyFailed);
+    });
+
+    document.getElementById('csvBtn')?.addEventListener('click', exportCsv);
+
+    document.getElementById('shareBtn')?.addEventListener('click', async () => {
+      const url = shell.getCleanShareUrl('uk-section21-notice', location);
+      const ok = await shell.copyTextWithFallback(url, mBox, mArea);
+      showToast(ok ? getDict().shared : getDict().copyFailed);
+    });
+
+    document.getElementById('printBtn')?.addEventListener('click', () => window.print());
+
+    const dialog = document.getElementById('aboutDialog');
+    document.getElementById('aboutBtn')?.addEventListener('click', () => dialog?.showModal?.());
+    document.getElementById('closeAboutBtn')?.addEventListener('click', () => dialog?.close?.());
+
+    window.addEventListener('storage', e => {
+      if (storage.handleCrossTabStorageEvent(e)) render();
+    });
+
+    globalThis.webAppCanReload = () => {
+      const st = storage.getState();
+      return !st.dirtyUnsaved && !st.conflictPending && Object.keys(drafts).length === 0;
+    };
+    setLang(initialLang, false);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

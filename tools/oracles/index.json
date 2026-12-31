@@ -1,0 +1,1167 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "uk-section21-notice",
+  "r230Probes": {
+    "amount": {
+      "digits": 0,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": false,
+      "allowSpaceGrouping": false,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "grouped": [
+        "1,000",
+        null
+      ],
+      "min": "0",
+      "max": "600",
+      "extra": [
+        [
+          "0",
+          0
+        ],
+        [
+          "8",
+          8
+        ],
+        [
+          "12",
+          12
+        ],
+        [
+          "14",
+          14
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "12.5",
+          null
+        ]
+      ],
+      "basis": "UK-RRA-MONTHS: Strict non-negative integer tenancy months elapsed parser (0..600, ungrouped, unsigned, 0 decimals)"
+    },
+    "fields": {
+      "noticeTypeField": {
+        "field": "noticeType",
+        "outputId": "requiredNoticeMonths",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "section_8_ground_1a",
+          4
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "section_13",
+            null
+          ],
+          [
+            "ground_8",
+            null
+          ]
+        ],
+        "basis": "England Renters' Rights Act 2025 notice type enum (section_21 / section_8_ground_1a / section_8_ground_1 / tenant_ntq)"
+      },
+      "noticeServedDateField": {
+        "field": "noticeServedDate",
+        "outputId": "requiredNoticeMonths",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "2026-04-30",
+          2
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "2026-02-30",
+            null
+          ],
+          [
+            "01/05/2026",
+            null
+          ]
+        ],
+        "basis": "Strict UTC ISO notice served date (YYYY-MM-DD)"
+      },
+      "tenancyMonthsField": {
+        "field": "tenancyMonthsElapsed",
+        "outputId": "requiredNoticeMonths",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "14",
+          0
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "601",
+            null
+          ],
+          [
+            "11.5",
+            null
+          ]
+        ],
+        "basis": "Elapsed whole tenancy months (0..600)"
+      },
+      "depositProtectedField": {
+        "field": "depositProtected",
+        "outputId": "requiredNoticeMonths",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "false",
+          0
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "yes",
+            null
+          ],
+          [
+            "1",
+            null
+          ]
+        ],
+        "basis": "Tenancy deposit protection status (true / false)"
+      },
+      "complianceDocsField": {
+        "field": "complianceDocsServed",
+        "outputId": "requiredNoticeMonths",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "false",
+          0
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "no",
+            null
+          ],
+          [
+            "0",
+            null
+          ]
+        ],
+        "basis": "Gas Safety (CP12), EPC, and How to Rent compliance status (true / false)"
+      }
+    },
+    "boundaries": {
+      "section21AbolitionCliff": {
+        "field": "noticeServedDate",
+        "outputId": "requiredNoticeMonths",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          "2026-04-30",
+          2
+        ],
+        "at": [
+          "2026-05-01",
+          0
+        ],
+        "after": [
+          "2026-05-02",
+          0
+        ],
+        "basis": "England Renters' Rights Act 2025 Section 21 abolition cliff: 2026-04-30 valid (2 months); 2026-05-01+ statutorily abolished (0 months, invalid)"
+      },
+      "rollingPeriodicConversionCliff": {
+        "field": "noticeServedDate",
+        "outputId": "postMay2026Periodic",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          "2026-04-30",
+          false
+        ],
+        "at": [
+          "2026-05-01",
+          true
+        ],
+        "after": [
+          "2026-05-02",
+          true
+        ],
+        "basis": "All England assured shorthold tenancies convert automatically to rolling periodic tenancies on 2026-05-01"
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "O01",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_21",
+        "noticeServedDate": "2026-05-01",
+        "tenancyMonthsElapsed": "14",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": false,
+        "requiredNoticeMonths": 0,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": true,
+        "section21Abolished": true,
+        "statusCode": "abolished_2026_05_01"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 1: Section 21 served 2026-05-01 -> abolished & invalid — 2026-05-01 >= 2026-05-01 -> Section 21 abolished under Renters' Rights Act 2025"
+      ]
+    },
+    {
+      "id": "O02",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_21",
+        "noticeServedDate": "2026-04-30",
+        "tenancyMonthsElapsed": "14",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": true,
+        "requiredNoticeMonths": 2,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": false,
+        "section21Abolished": false,
+        "statusCode": "valid_pre_abolition_s21"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "CLIFF: Pre-abolition Section 21 served 2026-04-30, compliant -> valid 2m — 2026-04-30 < 2026-05-01 and compliant -> valid 2-month Section 21"
+      ]
+    },
+    {
+      "id": "O03",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_21",
+        "noticeServedDate": "2026-05-02",
+        "tenancyMonthsElapsed": "14",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": false,
+        "requiredNoticeMonths": 0,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": true,
+        "section21Abolished": true,
+        "statusCode": "abolished_2026_05_01"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "CLIFF: Post-abolition Section 21 served 2026-05-02 -> abolished & invalid — 2026-05-02 >= 2026-05-01 -> abolished"
+      ]
+    },
+    {
+      "id": "O04",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_8_ground_1a",
+        "noticeServedDate": "2026-05-01",
+        "tenancyMonthsElapsed": "14",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": true,
+        "requiredNoticeMonths": 4,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": true,
+        "section21Abolished": false,
+        "statusCode": "valid_section_8_4m"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 2: Section 8 Ground 1A (Sale), month 14 >= 12 -> valid 4m — 14 >= 12 -> valid Section 8 Ground 1A, 4 months notice"
+      ]
+    },
+    {
+      "id": "O05",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_8_ground_1a",
+        "noticeServedDate": "2026-05-01",
+        "tenancyMonthsElapsed": "8",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": false,
+        "requiredNoticeMonths": 4,
+        "protectedPeriodMonthsLeft": 4,
+        "postMay2026Periodic": true,
+        "section21Abolished": false,
+        "statusCode": "blocked_protected_period"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 3: Section 8 Ground 1A (Sale), month 8 < 12 -> blocked (4m left) — 8 < 12 -> blocked in 12-month protected period (12 - 8 = 4m left)"
+      ]
+    },
+    {
+      "id": "O06",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_21",
+        "noticeServedDate": "2026-03-01",
+        "tenancyMonthsElapsed": "14",
+        "depositProtected": "false",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": false,
+        "requiredNoticeMonths": 2,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": false,
+        "section21Abolished": false,
+        "statusCode": "invalid_deposit_unprotected"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 4: Pre-abolition Section 21 (2026-03-01), unprotected deposit -> invalid — Pre-May-2026 Section 21 with unprotected deposit -> invalid"
+      ]
+    },
+    {
+      "id": "O07",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_8_ground_1a",
+        "noticeServedDate": "2026-06-15",
+        "tenancyMonthsElapsed": "24",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": true,
+        "requiredNoticeMonths": 4,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": true,
+        "section21Abolished": false,
+        "statusCode": "valid_section_8_4m"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 5: Post-2026-05-01 rolling periodic tenancy (2026-06-15) — 2026-06-15 >= 2026-05-01 -> postMay2026Periodic=true, valid 4m"
+      ]
+    },
+    {
+      "id": "O08",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_21",
+        "noticeServedDate": "2026-01-01",
+        "tenancyMonthsElapsed": "12",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": true,
+        "requiredNoticeMonths": 2,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": false,
+        "section21Abolished": false,
+        "statusCode": "valid_pre_abolition_s21"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "Pre-abolition Section 21 served 2026-01-01, compliant -> valid 2m — 2026-01-01 < 2026-05-01, compliant -> valid 2m"
+      ]
+    },
+    {
+      "id": "O09",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_21",
+        "noticeServedDate": "2026-03-01",
+        "tenancyMonthsElapsed": "14",
+        "depositProtected": "true",
+        "complianceDocsServed": "false"
+      },
+      "expected": {
+        "valid": false,
+        "requiredNoticeMonths": 2,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": false,
+        "section21Abolished": false,
+        "statusCode": "invalid_compliance_docs"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "Pre-abolition Section 21 served 2026-03-01, missing Gas/EPC compliance docs -> invalid — Missing CP12/EPC/How to Rent invalidates pre-May-2026 Section 21"
+      ]
+    },
+    {
+      "id": "O10",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_21",
+        "noticeServedDate": "2026-04-30",
+        "tenancyMonthsElapsed": "14",
+        "depositProtected": "false",
+        "complianceDocsServed": "false"
+      },
+      "expected": {
+        "valid": false,
+        "requiredNoticeMonths": 2,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": false,
+        "section21Abolished": false,
+        "statusCode": "invalid_deposit_unprotected"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "Pre-abolition Section 21 served 2026-04-30, deposit & compliance both missing -> invalid — Deposit bar reported first when both deposit and compliance are false"
+      ]
+    },
+    {
+      "id": "O11",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_21",
+        "noticeServedDate": "2026-12-31",
+        "tenancyMonthsElapsed": "36",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": false,
+        "requiredNoticeMonths": 0,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": true,
+        "section21Abolished": true,
+        "statusCode": "abolished_2026_05_01"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "Post-abolition Section 21 served 2026-12-31, compliant -> abolished — Late-2026 Section 21 remains statutorily abolished"
+      ]
+    },
+    {
+      "id": "O12",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_21",
+        "noticeServedDate": "2026-07-31",
+        "tenancyMonthsElapsed": "14",
+        "depositProtected": "false",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": false,
+        "requiredNoticeMonths": 0,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": true,
+        "section21Abolished": true,
+        "statusCode": "abolished_2026_05_01"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "Post-abolition Section 21 served 2026-07-31, unprotected deposit -> abolition takes precedence — Abolition overrides pre-abolition compliance checks on/after 2026-05-01"
+      ]
+    },
+    {
+      "id": "O13",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_8_ground_1a",
+        "noticeServedDate": "2026-05-01",
+        "tenancyMonthsElapsed": "0",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": false,
+        "requiredNoticeMonths": 4,
+        "protectedPeriodMonthsLeft": 12,
+        "postMay2026Periodic": true,
+        "section21Abolished": false,
+        "statusCode": "blocked_protected_period"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "CLIFF: Section 8 Ground 1A month 0 (brand new tenancy) -> blocked (12m left) — 0 < 12 -> 12 months left in protected period"
+      ]
+    },
+    {
+      "id": "O14",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_8_ground_1a",
+        "noticeServedDate": "2026-05-01",
+        "tenancyMonthsElapsed": "11",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": false,
+        "requiredNoticeMonths": 4,
+        "protectedPeriodMonthsLeft": 1,
+        "postMay2026Periodic": true,
+        "section21Abolished": false,
+        "statusCode": "blocked_protected_period"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "CLIFF: Section 8 Ground 1A month 11 -> blocked (1m left) — 11 < 12 -> 1 month left in protected period"
+      ]
+    },
+    {
+      "id": "O15",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_8_ground_1a",
+        "noticeServedDate": "2026-05-01",
+        "tenancyMonthsElapsed": "12",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": true,
+        "requiredNoticeMonths": 4,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": true,
+        "section21Abolished": false,
+        "statusCode": "valid_section_8_4m"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "CLIFF: Section 8 Ground 1A exact month 12 -> valid 4m (0m left) — Exact month 12 satisfies 12-month protected period"
+      ]
+    },
+    {
+      "id": "O16",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_8_ground_1a",
+        "noticeServedDate": "2026-05-01",
+        "tenancyMonthsElapsed": "13",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": true,
+        "requiredNoticeMonths": 4,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": true,
+        "section21Abolished": false,
+        "statusCode": "valid_section_8_4m"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "CLIFF: Section 8 Ground 1A month 13 -> valid 4m — 13 >= 12 -> valid 4 months notice"
+      ]
+    },
+    {
+      "id": "O17",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_8_ground_1a",
+        "noticeServedDate": "2026-08-01",
+        "tenancyMonthsElapsed": "6",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": false,
+        "requiredNoticeMonths": 4,
+        "protectedPeriodMonthsLeft": 6,
+        "postMay2026Periodic": true,
+        "section21Abolished": false,
+        "statusCode": "blocked_protected_period"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "Section 8 Ground 1A month 6 -> blocked (6m left) — 6 < 12 -> 6 months left"
+      ]
+    },
+    {
+      "id": "O18",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_8_ground_1a",
+        "noticeServedDate": "2026-05-15",
+        "tenancyMonthsElapsed": "1",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": false,
+        "requiredNoticeMonths": 4,
+        "protectedPeriodMonthsLeft": 11,
+        "postMay2026Periodic": true,
+        "section21Abolished": false,
+        "statusCode": "blocked_protected_period"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "Section 8 Ground 1A month 1 -> blocked (11m left) — 1 < 12 -> 11 months left"
+      ]
+    },
+    {
+      "id": "O19",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_8_ground_1a",
+        "noticeServedDate": "2026-10-01",
+        "tenancyMonthsElapsed": "120",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": true,
+        "requiredNoticeMonths": 4,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": true,
+        "section21Abolished": false,
+        "statusCode": "valid_section_8_4m"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "Section 8 Ground 1A long tenancy (120 months) -> valid 4m — 120 >= 12 -> valid 4m"
+      ]
+    },
+    {
+      "id": "O20",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_8_ground_1",
+        "noticeServedDate": "2026-05-01",
+        "tenancyMonthsElapsed": "14",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": true,
+        "requiredNoticeMonths": 4,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": true,
+        "section21Abolished": false,
+        "statusCode": "valid_section_8_4m"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "Section 8 Ground 1 (Moving In), month 14 -> valid 4m — Ground 1 shares 4-month notice & 12-month protected period"
+      ]
+    },
+    {
+      "id": "O21",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_8_ground_1",
+        "noticeServedDate": "2026-05-01",
+        "tenancyMonthsElapsed": "8",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": false,
+        "requiredNoticeMonths": 4,
+        "protectedPeriodMonthsLeft": 4,
+        "postMay2026Periodic": true,
+        "section21Abolished": false,
+        "statusCode": "blocked_protected_period"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "Section 8 Ground 1 (Moving In), month 8 -> blocked (4m left) — 8 < 12 -> blocked (4m left)"
+      ]
+    },
+    {
+      "id": "O22",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_8_ground_1",
+        "noticeServedDate": "2026-06-01",
+        "tenancyMonthsElapsed": "11",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": false,
+        "requiredNoticeMonths": 4,
+        "protectedPeriodMonthsLeft": 1,
+        "postMay2026Periodic": true,
+        "section21Abolished": false,
+        "statusCode": "blocked_protected_period"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "CLIFF: Section 8 Ground 1 month 11 -> blocked (1m left) — 11 < 12 -> 1 month left"
+      ]
+    },
+    {
+      "id": "O23",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_8_ground_1",
+        "noticeServedDate": "2026-06-01",
+        "tenancyMonthsElapsed": "12",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": true,
+        "requiredNoticeMonths": 4,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": true,
+        "section21Abolished": false,
+        "statusCode": "valid_section_8_4m"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "CLIFF: Section 8 Ground 1 exact month 12 -> valid 4m — Exact month 12 -> valid 4m"
+      ]
+    },
+    {
+      "id": "O24",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_8_ground_1",
+        "noticeServedDate": "2026-09-01",
+        "tenancyMonthsElapsed": "0",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": false,
+        "requiredNoticeMonths": 4,
+        "protectedPeriodMonthsLeft": 12,
+        "postMay2026Periodic": true,
+        "section21Abolished": false,
+        "statusCode": "blocked_protected_period"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "Section 8 Ground 1 month 0 -> blocked (12m left) — 0 < 12 -> 12 months left"
+      ]
+    },
+    {
+      "id": "O25",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_8_ground_1",
+        "noticeServedDate": "2026-11-15",
+        "tenancyMonthsElapsed": "36",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": true,
+        "requiredNoticeMonths": 4,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": true,
+        "section21Abolished": false,
+        "statusCode": "valid_section_8_4m"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "Section 8 Ground 1 month 36 -> valid 4m — 36 >= 12 -> valid 4m"
+      ]
+    },
+    {
+      "id": "O26",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "tenant_ntq",
+        "noticeServedDate": "2026-05-01",
+        "tenancyMonthsElapsed": "0",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": true,
+        "requiredNoticeMonths": 2,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": true,
+        "section21Abolished": false,
+        "statusCode": "valid_tenant_ntq_2m"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "Tenant Notice to Quit, month 0 (day 1) -> valid 2m — Tenants can serve 2-month NTQ from day 1 under rolling periodic tenancy"
+      ]
+    },
+    {
+      "id": "O27",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "tenant_ntq",
+        "noticeServedDate": "2026-06-01",
+        "tenancyMonthsElapsed": "6",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": true,
+        "requiredNoticeMonths": 2,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": true,
+        "section21Abolished": false,
+        "statusCode": "valid_tenant_ntq_2m"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "Tenant Notice to Quit, month 6 -> valid 2m — Valid 2-month Tenant NTQ"
+      ]
+    },
+    {
+      "id": "O28",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "tenant_ntq",
+        "noticeServedDate": "2026-07-01",
+        "tenancyMonthsElapsed": "14",
+        "depositProtected": "false",
+        "complianceDocsServed": "false"
+      },
+      "expected": {
+        "valid": true,
+        "requiredNoticeMonths": 2,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": true,
+        "section21Abolished": false,
+        "statusCode": "valid_tenant_ntq_2m"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "Tenant Notice to Quit unaffected by landlord non-compliance -> valid 2m — Landlord compliance failures do not restrict a tenant's right to give notice"
+      ]
+    },
+    {
+      "id": "O29",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "tenant_ntq",
+        "noticeServedDate": "2026-04-15",
+        "tenancyMonthsElapsed": "10",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": true,
+        "requiredNoticeMonths": 2,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": false,
+        "section21Abolished": false,
+        "statusCode": "valid_tenant_ntq_2m"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "Tenant Notice to Quit pre-May-2026 (2026-04-15) -> valid 2m, pre-periodic — 2026-04-15 < 2026-05-01 -> postMay2026Periodic=false, valid 2m"
+      ]
+    },
+    {
+      "id": "O30",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_8_ground_1a",
+        "noticeServedDate": "2026-04-30",
+        "tenancyMonthsElapsed": "14",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": true,
+        "requiredNoticeMonths": 4,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": false,
+        "section21Abolished": false,
+        "statusCode": "valid_section_8_4m"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "Section 8 Ground 1A served 2026-04-30, month 14 -> valid 4m, pre-periodic — 2026-04-30 < 2026-05-01 -> postMay2026Periodic=false, valid 4m"
+      ]
+    },
+    {
+      "id": "O31",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_8_ground_1a",
+        "noticeServedDate": "2026-12-01",
+        "tenancyMonthsElapsed": "600",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": true,
+        "requiredNoticeMonths": 4,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": true,
+        "section21Abolished": false,
+        "statusCode": "valid_section_8_4m"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "MAX BOUNDARY: tenancyMonthsElapsed=600, Section 8 Ground 1A -> valid 4m — Max boundary 600 months -> valid 4m"
+      ]
+    },
+    {
+      "id": "O32",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "tenant_ntq",
+        "noticeServedDate": "2026-12-01",
+        "tenancyMonthsElapsed": "600",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": true,
+        "requiredNoticeMonths": 2,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": true,
+        "section21Abolished": false,
+        "statusCode": "valid_tenant_ntq_2m"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "MAX BOUNDARY: tenancyMonthsElapsed=600, Tenant NTQ -> valid 2m — Max boundary 600 months -> valid 2m"
+      ]
+    },
+    {
+      "id": "O33",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-01-01",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_21",
+        "noticeServedDate": "2026-02-15",
+        "tenancyMonthsElapsed": "14",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": true,
+        "requiredNoticeMonths": 2,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": false,
+        "section21Abolished": false,
+        "statusCode": "valid_pre_abolition_s21"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "WINDOW START 2026-01-01: Pre-abolition Section 21 served 2026-02-15 -> valid 2m — Effective window start 2026-01-01 active"
+      ]
+    },
+    {
+      "id": "O34",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-12-31",
+      "ruleVersion": "uk-england-rra-2025-2026",
+      "input": {
+        "noticeType": "section_8_ground_1a",
+        "noticeServedDate": "2026-12-31",
+        "tenancyMonthsElapsed": "14",
+        "depositProtected": "true",
+        "complianceDocsServed": "true"
+      },
+      "expected": {
+        "valid": true,
+        "requiredNoticeMonths": 4,
+        "protectedPeriodMonthsLeft": 0,
+        "postMay2026Periodic": true,
+        "section21Abolished": false,
+        "statusCode": "valid_section_8_4m"
+      },
+      "sourceRefs": [
+        "https://www.gov.uk/government/publications/guide-to-the-renters-rights-bill"
+      ],
+      "derivation": [
+        "WINDOW END 2026-12-31: Section 8 Ground 1A served 2026-12-31 -> valid 4m — Effective window end 2026-12-31 active"
+      ]
+    }
+  ]
+}

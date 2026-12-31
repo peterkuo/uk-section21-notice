@@ -1,0 +1,14 @@
+{
+  "shellVersion": "1.1.0-shell",
+  "slug": "uk-section21-notice",
+  "defaultLang": "en",
+  "accent": "#1d4ed8",
+  "accentSoft": "#eff6ff",
+  "hashes": {
+    "calc-shell.js": "b0179bcbbbf1a5904df55312889423a5b1330aedc36fe9255d317654d29b877f",
+    "sw.js": "2c271ec4453f4050d1b59bdd11b22b8651d9d249166e3a596b0d67adb9c1df26",
+    "site.js": "1310fcf919cdad77b357b2247ce299f5eb94f5a91c65a1ea5944eaef8c170411",
+    "download.js": "d6f6c72a92a3c75fcce8057c24e3b99372ad4248b96af7d737272adfc2bb669f",
+    "style.css": "d37973aa5e5b84ffa92de4881ec22bcc2ba74427771ecc8b281f615beeef9d3f"
+  }
+}
